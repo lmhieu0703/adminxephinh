@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#162357">
+  <title>Block Blast! — Trang Quản Trị (Admin)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
+
+  <!-- ======================================================
+       MÀN HÌNH ĐĂNG NHẬP ADMIN
+       ====================================================== -->
+  <section id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="brand">
+        <span class="brand-badge">ADMIN</span>
+        <h1>Block <span>Blast!</span></h1>
+        <p>Quản trị máy chủ Supabase · Tài khoản <code>admin</code> dùng chung web chính</p>
+      </div>
+
+      <form id="login-form" class="form" novalidate>
+        <label class="field">
+          <span class="field-label">Tên tài khoản</span>
+          <div class="input-group">
+            <input id="login-username" class="input" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" value="admin" placeholder="admin" required>
+            <span class="input-suffix">@blockblast.local</span>
+          </div>
+        </label>
+        <label class="field">
+          <span class="field-label">Mật khẩu</span>
+          <input id="login-password" class="input" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu admin" required>
+        </label>
+        <p id="login-error" class="form-error" role="alert"></p>
+        <button id="login-submit" class="btn btn-gold btn-block" type="submit">Đăng nhập Quản trị</button>
+      </form>
+
+      <p class="login-hint">
+        Đăng nhập 1 lần sẽ nhớ đến khi đăng xuất. Tài khoản phải có trong bảng <code>admin_users</code>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ======================================================
+       GIAO DIỆN QUẢN TRỊ CHÍNH
+       ====================================================== -->
+  <div id="admin-app" class="admin-app" hidden>
+    <!-- Thanh menu bên trái -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-badge sm">ADMIN</span>
+        <strong>Block <span>Blast!</span></strong>
+      </div>
+
+      <nav class="nav-list" aria-label="Menu quản trị">
+        <button class="nav-btn is-active" type="button" data-tab="overview">
+          <span class="nav-icon">📊</span><span>Tổng quan</span>
+        </button>
+        <button class="nav-btn" type="button" data-tab="accounts">
+          <span class="nav-icon">👥</span><span>Quản lí tài khoản</span>
+        </button>
+        <button class="nav-btn" type="button" data-tab="code-single">
+          <span class="nav-icon">🎟️</span><span>Code 1 người nhập</span>
+        </button>
+        <button class="nav-btn" type="button" data-tab="code-global">
+          <span class="nav-icon">🌐</span><span>Code toàn server</span>
+        </button>
+        <button class="nav-btn" type="button" data-tab="gifts">
+          <span class="nav-icon">💸</span><span>Tặng xu</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-chip">
+          <span class="avatar" id="admin-avatar">A</span>
+          <div class="admin-meta">
+            <small>Quản trị viên</small>
+            <strong id="admin-name">admin</strong>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-block btn-sm" type="button">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <!-- Khu vực nội dung -->
+    <main class="main-content">
+      <header class="topbar">
+        <h2 id="page-title">Tổng quan</h2>
+        <div class="topbar-actions">
+          <span class="status-pill"><span class="dot"></span>Supabase Online</span>
+          <button id="refresh-btn" class="btn btn-secondary btn-sm" type="button">↻ Làm mới</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: TỔNG QUAN -->
+      <section class="tab-panel" data-panel="overview">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Tổng tài khoản</span>
+            <strong class="stat-value" id="stat-users">0</strong>
+            <small class="stat-sub">Đang khoá: <span id="stat-locked">0</span></small>
+          </div>
+          <div class="stat-card accent-gold">
+            <span class="stat-label">Tổng xu toàn server</span>
+            <strong class="stat-value" id="stat-coins">0</strong>
+            <small class="stat-sub">Quà chưa nhận: <span id="stat-gifts">0</span></small>
+          </div>
+          <div class="stat-card accent-green">
+            <span class="stat-label">Code 1 người nhập</span>
+            <strong class="stat-value" id="stat-single-active">0</strong>
+            <small class="stat-sub">Đã nhập (chờ xoá): <span id="stat-single-used">0</span></small>
+          </div>
+          <div class="stat-card accent-purple">
+            <span class="stat-label">Code toàn server</span>
+            <strong class="stat-value" id="stat-global-active">0</strong>
+            <small class="stat-sub">Người chơi hôm nay: <span id="stat-today">0</span></small>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Lối tắt quản trị</h3>
+          <div class="quick-actions">
+            <button class="btn btn-secondary" type="button" data-jump="accounts">👥 Khoá / Mở tài khoản</button>
+            <button class="btn btn-gold" type="button" data-jump="code-single">🎟️ Quản lí Code 1 người</button>
+            <button class="btn btn-purple" type="button" data-jump="code-global">🌐 Quản lí Code toàn server</button>
+            <button class="btn btn-primary" type="button" data-jump="gifts">💸 Tặng xu người chơi / Server</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: QUẢN LÍ TÀI KHOẢN -->
+      <section class="tab-panel" data-panel="accounts" hidden>
+        <div class="card">
+          <div class="card-toolbar">
+            <form id="user-search-form" class="search-form">
+              <input id="user-search-input" class="input input-sm" type="search" placeholder="Tìm tên tài khoản...">
+              <button class="btn btn-secondary btn-sm" type="submit">Tìm</button>
+            </form>
+            <span class="toolbar-note" id="users-count">0 tài khoản</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tên tài khoản</th>
+                  <th>Xu</th>
+                  <th>Cổ điển</th>
+                  <th>Phiêu lưu</th>
+                  <th>Trạng thái</th>
+                  <th>Ngày tạo</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CODE 1 NGƯỜI NHẬP -->
+      <section class="tab-panel" data-panel="code-single" hidden>
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div>
+              <h3>Thêm code 1 người nhập</h3>
+              <p class="card-hint">Mỗi mã chỉ dùng được đúng <strong>1 người</strong>. Sau khi nhập sẽ <strong>tự động xoá sau 1 ngày (24h)</strong>.</p>
+            </div>
+            <button id="single-random-btn" class="btn btn-ghost btn-sm" type="button">🎲 Tạo mã ngẫu nhiên</button>
+          </div>
+          <form id="single-add-form" class="inline-form" novalidate>
+            <label class="field">
+              <span class="field-label">Mã code</span>
+              <input id="sc-code" class="input input-sm input-upper" type="text" maxlength="32" placeholder="vd: VIP-A8K2" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Xu thưởng</span>
+              <input id="sc-reward" class="input input-sm" type="number" min="1" step="1" value="20" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Hạn dùng (tuỳ chọn)</span>
+              <input id="sc-expires" class="input input-sm" type="date">
+            </label>
+            <button id="sc-submit" class="btn btn-gold" type="submit">+ Thêm code</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div class="filter-pills" role="tablist" aria-label="Lọc trạng thái code 1 người">
+              <button class="filter-pill is-active" type="button" data-single-filter="all">Tất cả (<span id="cnt-single-all">0</span>)</button>
+              <button class="filter-pill" type="button" data-single-filter="active">Còn hoạt động (<span id="cnt-single-active">0</span>)</button>
+              <button class="filter-pill" type="button" data-single-filter="used">Đã nhập (<span id="cnt-single-used">0</span>)</button>
+            </div>
+            <button id="purge-used-btn" class="btn btn-danger btn-sm" type="button">🗑️ Xoá code đã nhập ngay</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã code</th>
+                  <th>Xu</th>
+                  <th>Trạng thái</th>
+                  <th>Người đã nhập</th>
+                  <th>Thời gian nhập / Tự xoá</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="single-codes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: CODE TOÀN SERVER -->
+      <section class="tab-panel" data-panel="code-global" hidden>
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div>
+              <h3>Thêm code toàn server</h3>
+              <p class="card-hint">Nhiều người chơi cùng nhập được (mỗi tài khoản nhập 1 lần). Đặt giới hạn <strong>0</strong> = không giới hạn số người.</p>
+            </div>
+            <button id="global-random-btn" class="btn btn-ghost btn-sm" type="button">🎲 Tạo mã ngẫu nhiên</button>
+          </div>
+          <form id="global-add-form" class="inline-form inline-form-4" novalidate>
+            <label class="field">
+              <span class="field-label">Mã code</span>
+              <input id="gc-code" class="input input-sm input-upper" type="text" maxlength="32" placeholder="vd: SERVER2027" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Xu thưởng</span>
+              <input id="gc-reward" class="input input-sm" type="number" min="1" step="1" value="30" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Giới hạn lượt (0 = vô hạn)</span>
+              <input id="gc-max" class="input input-sm" type="number" min="0" step="1" value="0" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Hạn dùng (tuỳ chọn)</span>
+              <input id="gc-expires" class="input input-sm" type="date">
+            </label>
+            <button id="gc-submit" class="btn btn-purple" type="submit">+ Thêm code server</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-toolbar">
+            <h3>Danh sách code toàn server</h3>
+            <span class="toolbar-note" id="global-codes-count">0 mã</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã code</th>
+                  <th>Xu</th>
+                  <th>Đã nhập / Giới hạn</th>
+                  <th>Hết hạn</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="global-codes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: TẶNG XU -->
+      <section class="tab-panel" data-panel="gifts" hidden>
+        <div class="gift-two-col">
+          <!-- Tặng 1 người -->
+          <div class="card">
+            <h3>🎁 Tặng xu cho 1 người chơi</h3>
+            <p class="card-hint">Người nhận mở mục <strong>Nhận quà</strong> sẽ thấy ghi <strong>Từ <span class="js-admin-name">admin</span></strong>.</p>
+            <form id="gift-one-form" class="form" novalidate>
+              <label class="field">
+                <span class="field-label">Tên người nhận</span>
+                <input id="g1-to" class="input input-sm" type="text" maxlength="16" placeholder="vd: hieu077" required>
+              </label>
+              <label class="field">
+                <span class="field-label">Số lượng xu</span>
+                <input id="g1-amount" class="input input-sm" type="number" min="1" step="1" placeholder="vd: 50" required>
+              </label>
+              <label class="field">
+                <span class="field-label">Lời nhắn (tuỳ chọn)</span>
+                <input id="g1-msg" class="input input-sm" type="text" maxlength="120" placeholder="vd: Quà thưởng từ admin">
+              </label>
+              <button id="g1-submit" class="btn btn-primary btn-block" type="submit">Gửi xu ngay</button>
+            </form>
+          </div>
+
+          <!-- Tặng toàn server -->
+          <div class="card card-gold-edge">
+            <h3>🌐 Tặng xu toàn server</h3>
+            <p class="card-hint">Gửi quà xu tới <strong>tất cả tài khoản</strong> hiện có trên máy chủ (ghi tên <strong><span class="js-admin-name">admin</span></strong> tặng).</p>
+            <form id="gift-all-form" class="form" novalidate>
+              <label class="field">
+                <span class="field-label">Số lượng xu mỗi người nhận</span>
+                <input id="gall-amount" class="input input-sm" type="number" min="1" step="1" placeholder="vd: 20" required>
+              </label>
+              <label class="field">
+                <span class="field-label">Lời nhắn sự kiện (tuỳ chọn)</span>
+                <input id="gall-msg" class="input input-sm" type="text" maxlength="120" placeholder="vd: Quà bảo trì / cuối tuần!">
+              </label>
+              <button id="gall-submit" class="btn btn-gold btn-block" type="submit">Phát xu toàn server</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-toolbar">
+            <h3>Lịch sử tặng quà gần đây</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Người gửi</th>
+                  <th>Người nhận</th>
+                  <th>Số xu</th>
+                  <th>Lời nhắn</th>
+                  <th>Trạng thái</th>
+                  <th>Thời gian</th>
+                </tr>
+              </thead>
+              <tbody id="gifts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL KHOÁ TÀI KHOẢN -->
+  <div id="lock-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Khoá tài khoản: <span id="lock-username"></span></h3>
+        <button class="modal-close" type="button" data-close>✕</button>
+      </div>
+      <form id="lock-form" class="form">
+        <input id="lock-user-id" type="hidden">
+        <label class="field">
+          <span class="field-label">Lý do khoá (tuỳ chọn, sẽ hiện khi người chơi đăng nhập)</span>
+          <input id="lock-reason" class="input" type="text" maxlength="120" placeholder="vd: Vi phạm quy định / Gian lận điểm">
+        </label>
+        <div class="modal-actions">
+          <button id="lock-confirm-btn" class="btn btn-danger" type="submit">Xác nhận khoá</button>
+          <button class="btn btn-ghost" type="button" data-close>Huỷ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL XEM AI ĐÃ NHẬP CODE -->
+  <div id="redemptions-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Người đã nhập code <code id="red-code-title"></code></h3>
+        <button class="modal-close" type="button" data-close>✕</button>
+      </div>
+      <ul id="red-list" class="red-list"></ul>
+      <div class="modal-actions">
+        <button class="btn btn-secondary btn-block" type="button" data-close>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="script.js" defer></script>
+</body>
+</html>
